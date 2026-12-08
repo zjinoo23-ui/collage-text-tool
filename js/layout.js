@@ -28,10 +28,10 @@ export const SIZES = {
  * Compute layout for the given input.
  */
 export function computeLayout(params) {
-  const { units, sizeKey, bgType, align, valign = 'middle', seed, randomAmount, scale, toggles, ctx,
+  const { units, sizeKey, customSize, bgType, align, valign = 'middle', seed, randomAmount, scale, toggles, ctx,
     gapScale = 0.15, lineGapScale = 0.65 } = params;
 
-  const size = SIZES[sizeKey];
+  const size = customSize || SIZES[sizeKey];
   const isTransparent = bgType === 'transparent';
 
   const bleed = isTransparent ? Math.min(size.w, size.h) * 0.08 : size.w * 0.06;
@@ -42,13 +42,13 @@ export function computeLayout(params) {
 
   // Base font size proportional to canvas width
   let baseFontSize = size.w * 0.05 * scale;
-  if (sizeKey === 'wallpaper') baseFontSize = size.w * 0.04 * scale;
+  if (!customSize && sizeKey === 'wallpaper') baseFontSize = size.w * 0.04 * scale;
 
   // Try layout, auto-shrink if vertical overflow
   let result;
   for (let attempt = 0; attempt < 5; attempt++) {
     result = computeLayoutWithFontSize({
-      units, sizeKey, isTransparent, bleed, contentX, contentY, contentW, contentH,
+      units, sizeKey, size, isTransparent, bleed, contentX, contentY, contentW, contentH,
       align, valign, seed, randomAmount, gapScale, lineGapScale, baseFontSize, toggles, ctx
     });
     if (result.totalH <= contentH) break;
@@ -60,7 +60,7 @@ export function computeLayout(params) {
 }
 
 function computeLayoutWithFontSize(p) {
-  const { units, isTransparent, bleed, contentX, contentY, contentW, contentH,
+  const { units, size, isTransparent, bleed, contentX, contentY, contentW, contentH,
     align, valign = 'middle', seed, randomAmount, gapScale, lineGapScale = 0.65, baseFontSize, toggles, ctx } = p;
 
   const randomFactor = randomAmount / 100;
@@ -173,7 +173,6 @@ function computeLayoutWithFontSize(p) {
 
   const elements = [];
   let currentY = startY;
-  const size = { w: p.sizeKey ? SIZES[p.sizeKey].w : 0, h: p.sizeKey ? SIZES[p.sizeKey].h : 0 };
 
   lines.forEach((line, lineIdx) => {
     const lineH = lineHeights[lineIdx];
@@ -237,7 +236,7 @@ function computeLayoutWithFontSize(p) {
 
   return {
     totalH: totalContentH,
-    layout: { elements, canvasSize: SIZES[p.sizeKey], bleed, isTransparent }
+    layout: { elements, canvasSize: size, bleed, isTransparent }
   };
 }
 

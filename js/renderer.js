@@ -12,16 +12,21 @@ import { assetsReady, getTextureImages } from './assets.js';
  * @returns {object} The layout result
  */
 export function renderToCanvas(params, canvas) {
-  const { text, segmentMode, sizeKey, bgType, align, valign, seed, randomAmount, gapScale, lineGapScale, scale, toggles } = params;
+  const { text, segmentMode, sizeKey, bgType, align, valign, seed, randomAmount, gapScale, lineGapScale, scale, toggles, customBg, customSize } = params;
 
-  const size = SIZES[sizeKey];
+  const size = customSize || SIZES[sizeKey];
   canvas.width = size.w;
   canvas.height = size.h;
 
   const ctx = canvas.getContext('2d');
 
-  // Draw background (seed for deterministic noise)
-  drawBackground(ctx, size.w, size.h, bgType, seed, sizeKey);
+  // Draw background：自定义图片直接铺满（宽高比与画布一致，不裁切不留白）
+  if (customBg) {
+    ctx.drawImage(customBg, 0, 0, size.w, size.h);
+  } else {
+    // Draw background (seed for deterministic noise)
+    drawBackground(ctx, size.w, size.h, bgType, seed, sizeKey);
+  }
 
   // Segment text
   const units = segmentText(text, segmentMode);
@@ -31,6 +36,7 @@ export function renderToCanvas(params, canvas) {
   const layout = computeLayout({
     units,
     sizeKey,
+    customSize,
     bgType,
     align,
     valign,

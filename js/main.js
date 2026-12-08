@@ -28,6 +28,10 @@ const lineGapValue = document.getElementById('lineGapValue');
 const toggleSize = document.getElementById('toggleSize');
 const sizeSelect = document.getElementById('sizeSelect');
 const bgSelect = document.getElementById('bgSelect');
+const uploadBgBtn = document.getElementById('uploadBgBtn');
+const uploadBgLabel = document.getElementById('uploadBgLabel');
+const clearBgBtn = document.getElementById('clearBgBtn');
+const bgFileInput = document.getElementById('bgFileInput');
 const seedInput = document.getElementById('seedInput');
 const regenBtn = document.getElementById('regenBtn');
 const downloadBtn = document.getElementById('downloadBtn');
@@ -60,6 +64,9 @@ const state = {
   toggles: { color: true, font: true, size: true },
   sizeKey: 'portrait',
   bgType: 'notebook',
+  customBg: null,       // 用户上传的背景图（HTMLImageElement / ImageBitmap）
+  customBgName: '',     // 文件名，显示在按钮上
+  customSize: null,     // 自定义背景对应的画布尺寸 { w, h }
   seed: 9029
 };
 
@@ -99,7 +106,9 @@ function getParams() {
     gapScale: state.gapScale,
     lineGapScale: state.lineGapScale,
     scale: state.scale,
-    toggles: state.toggles
+    toggles: state.toggles,
+    customBg: state.customBg,
+    customSize: state.customSize
   };
 }
 
@@ -246,7 +255,7 @@ function render() {
   if (!areFontsReady()) return;
 
   const params = getParams();
-  const size = SIZES[params.sizeKey];
+  const size = params.customSize || SIZES[params.sizeKey];
 
   // Render at full resolution to offscreen canvas
   try {
@@ -411,6 +420,82 @@ bgSelect.addEventListener('change', () => {
   debouncedRender();
 });
 
+// === 自定义背景图 ===
+// 画布宽高比跟随上传图（整图完整显示、不留白、不裁切），只限制分辨率防止移动端内存溢出
+const CUSTOM_BG_MAX_DIM = 4096;
+const CUSTOM_BG_MAX_AREA = 16000000;
+const sizeDropdown = sizeSelect.closest('.dropdown');
+const bgDropdown = bgSelect.closest('.dropdown');
+
+function fitCustomBgSize(w, h) {
+  const s = Math.min(1, CUSTOM_BG_MAX_DIM / Math.max(w, h), Math.sqrt(CUSTOM_BG_MAX_AREA / (w * h)));
+  return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
+}
+
+function lockDropdowns(locked) {
+  [sizeDropdown, bgDropdown].forEach(root => {
+    const trigger = root.querySelector('.dropdown-trigger');
+    if (trigger) trigger.disabled = locked;
+  });
+  if (locked) closeAllDropdowns(null);
+}
+
+function syncCustomBgUI() {
+  const active = !!state.customBg;
+  uploadBgLabel.textContent = active ? state.customBgName : '上传图片';
+  uploadBgBtn.title = active ? state.customBgName : '';
+  clearBgBtn.hidden = !active;
+  lockDropdowns(active);
+}
+
+// 优先用 createImageBitmap 按 EXIF 方向解码；不支持时退回 Image 加载
+function decodeImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const fallback = () => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+      img.src = url;
+    };
+    if (window.createImageBitmap) {
+      createImageBitmap(file, { imageOrientation: 'from-image' }).then(resolve).catch(fallback);
+      return;
+    }
+    fallback();
+  });
+}
+
+uploadBgBtn.addEventListener('click', () => bgFileInput.click());
+
+bgFileInput.addEventListener('change', async () => {
+  const file = bgFileInput.files && bgFileInput.files[0];
+  bgFileInput.value = '';
+  if (!file) return;
+  try {
+    const img = await decodeImageFile(file);
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (!iw || !ih) throw new Error('empty image');
+    state.customBg = img;
+    state.customBgName = file.name;
+    state.customSize = fitCustomBgSize(iw, ih);
+    syncCustomBgUI();
+    render();
+  } catch (err) {
+    console.error('[custom bg] decode failed', err);
+    window.alert('这张图片格式不支持，请换一张。\n如果是 iPhone 原图（HEIC 格式），建议先在相册转成 JPG 再上传。');
+  }
+});
+
+clearBgBtn.addEventListener('click', () => {
+  state.customBg = null;
+  state.customBgName = '';
+  state.customSize = null;
+  syncCustomBgUI();
+  render();
+});
+
 // Seed
 seedInput.addEventListener('change', () => {
   const v = parseInt(seedInput.value);
@@ -453,7 +538,7 @@ document.addEventListener('keydown', e => {
 
 // Download
 downloadBtn.addEventListener('click', async () => {
-  const transparent = state.bgType === 'transparent';
+  const transparent = !state.customBg && state.bgType === 'transparent';
   // 小工具容器：走平台 API 保存到系统相册
   if (isMiniTool()) {
     try {
@@ -485,7 +570,7 @@ if (canPublishNote()) postNoteBtn.hidden = false;
 
 let postNoteTimer = null;
 postNoteBtn.addEventListener('click', async () => {
-  const transparent = state.bgType === 'transparent';
+  const transparent = !state.customBg && state.bgType === 'transparent';
   postNoteBtn.disabled = true;
   postNoteBtn.textContent = '准备中…';
   try {
@@ -513,8 +598,12 @@ const ALIGN_LABELS = { left: '左', center: '居中', right: '右' };
 const VALIGN_LABELS = { top: '顶', middle: '居中', bottom: '底' };
 
 function buildParamsText() {
-  const sizeText = sizeSelect.options[sizeSelect.selectedIndex].text;
-  const bgText = bgSelect.options[bgSelect.selectedIndex].text;
+  const sizeText = state.customBg
+    ? '跟随背景图'
+    : sizeSelect.options[sizeSelect.selectedIndex].text;
+  const bgText = state.customBg
+    ? `自定义：${state.customBgName}`
+    : bgSelect.options[bgSelect.selectedIndex].text;
   return [
     '【拼贴参数】',
     `文字：${textInput.value}`,
