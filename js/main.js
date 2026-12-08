@@ -440,9 +440,47 @@ function lockDropdowns(locked) {
   if (locked) closeAllDropdowns(null);
 }
 
+// 中间省略：文件名过长时保留头尾，中间用三个点，保证按钮尺寸不变
+let labelMeasureCtx = null;
+let labelLetterSpacing = 0;
+function measureLabelWidth(text) {
+  if (!labelMeasureCtx) {
+    labelMeasureCtx = document.createElement('canvas').getContext('2d');
+    const cs = getComputedStyle(uploadBgLabel);
+    labelMeasureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    labelLetterSpacing = parseFloat(cs.letterSpacing) || 0;
+  }
+  // canvas 不计算 letter-spacing，需要手动补上
+  return labelMeasureCtx.measureText(text).width + labelLetterSpacing * text.length;
+}
+
+function middleEllipsis(text, maxWidth) {
+  if (maxWidth <= 0) return text;
+  if (measureLabelWidth(text) <= maxWidth) return text;
+
+  const chars = Array.from(text);
+  for (let keep = chars.length - 1; keep >= 2; keep--) {
+    const headLen = Math.ceil(keep * 0.6);
+    const tailLen = keep - headLen;
+    const candidate = chars.slice(0, headLen).join('') + '...' +
+      (tailLen > 0 ? chars.slice(chars.length - tailLen).join('') : '');
+    if (measureLabelWidth(candidate) <= maxWidth) return candidate;
+  }
+  return '...';
+}
+
+function syncUploadBgLabel() {
+  if (!state.customBg) {
+    uploadBgLabel.textContent = '上传图片';
+    return;
+  }
+  // 内容宽度 = clientWidth（含 padding）− 左右 padding − 边框，留 2px 余量防四舍五入
+  uploadBgLabel.textContent = middleEllipsis(state.customBgName, uploadBgBtn.clientWidth - 28);
+}
+
 function syncCustomBgUI() {
   const active = !!state.customBg;
-  uploadBgLabel.textContent = active ? state.customBgName : '上传图片';
+  syncUploadBgLabel();
   uploadBgBtn.title = active ? state.customBgName : '';
   clearBgBtn.hidden = !active;
   lockDropdowns(active);
@@ -648,6 +686,7 @@ copyParamsBtn.addEventListener('click', async () => {
 // Window resize
 window.addEventListener('resize', () => {
   segmentContainers.forEach(syncSegIndicator);
+  if (state.customBg) syncUploadBgLabel();
   debouncedRender();
 });
 

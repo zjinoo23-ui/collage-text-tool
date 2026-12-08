@@ -409,6 +409,7 @@ textarea {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
   transition: opacity 0.2s ease, visibility 0s;
 }
@@ -1038,6 +1039,7 @@ textarea {
 .upload-bg-btn {
   display: block;
   width: 100%;
+  max-width: 100%;
   padding: 10px 12px;
   background: #EFE7D3;
   color: var(--ink);
