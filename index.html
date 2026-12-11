@@ -200,21 +200,22 @@ in Chinese</textarea>
           </div>
         </div>
 
-        <!-- 下载按钮：独立于输出卡片，始终可见 -->
-        <div class="action-group">
+        <!-- 复制参数：放在操作条之前，仍在文档流里 -->
+        <div class="copy-row">
+          <button id="copyParamsBtn" class="btn-copy" type="button">
+            <svg class="copy-icon" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M10.5 3.5H4.5A1.5 1.5 0 0 0 3 5v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span id="copyLabel">复制参数</span>
+          </button>
+        </div>
+
+        <!-- 常驻底部操作条：参数列最后一个子元素 -->
+        <div class="action-bar">
           <div class="action-row">
             <button id="downloadBtn" class="btn btn-primary">下载图片</button>
             <button id="postNoteBtn" class="btn btn-secondary" type="button" hidden>发到小红书</button>
-          </div>
-
-          <div class="copy-row">
-            <button id="copyParamsBtn" class="btn-copy" type="button">
-              <svg class="copy-icon" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M10.5 3.5H4.5A1.5 1.5 0 0 0 3 5v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-              </svg>
-              <span id="copyLabel">复制参数</span>
-            </button>
           </div>
         </div>
       </section>

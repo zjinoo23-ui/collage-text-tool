@@ -909,20 +909,66 @@ textarea {
   display: flex;
 }
 
-.action-row > * {
-  margin-right: 8px;
+/* 常驻底部操作条：吸底但不脱流，宽度跟随参数列 */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  margin-top: auto;
+  margin-bottom: 0;
+  padding: 11px 16px;
+  /* 老内核不支持 env() 时，上一行 padding 就是兜底值 */
+  padding-bottom: calc(11px + env(safe-area-inset-bottom, 0px));
+  background: rgba(244, 238, 223, 0.99); /* = --page #F4EEDF */
+  border-top: 1px solid rgba(37, 36, 27, 0.09);
+  box-shadow: 0 0 4px var(--shadow);
+  border-radius: 12px;
 }
 
-.action-row > *:last-child {
+@supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
+  .action-bar {
+    background: rgba(244, 238, 223, 0.96);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+.action-bar .action-row {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 按钮间隔用 margin（Chrome 61 无 flex gap） */
+.action-bar .action-row > * {
   margin-right: 0;
 }
 
-/* 下载按钮下方的低调文字按钮 */
-.action-group {
-  display: flex;
-  flex-direction: column;
+.action-bar .btn {
+  height: 54px;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 15px;
 }
 
+.action-bar .btn-primary {
+  flex: 1;
+}
+
+.action-bar .btn-secondary {
+  flex: 0 0 auto;
+  width: 119px;
+}
+
+.action-bar .btn + .btn {
+  margin-left: 10px;
+}
+
+/* 下载按钮上方的低调文字按钮 */
 .copy-row {
   margin-top: 8px;
   padding-top: 8px;
@@ -1305,6 +1351,15 @@ textarea {
   /* 页脚在纸卡外：与卡片下边线留出可见间隙，并让开底部安全区 */
   .site-footer {
     margin: 0 auto calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* 参数列撑满一屏，操作条用 margin-top:auto 落到最底部 */
+  .app-main {
+    flex: 1;
+  }
+
+  .controls-section {
+    flex: 1;
   }
 }
 
